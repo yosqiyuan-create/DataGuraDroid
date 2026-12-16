@@ -176,6 +176,13 @@ class MainActivity : Activity() {
         }
         root.addView(logScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.4f))
         updateModeButton()
+        // Android 15 以降は画面の端まで描かれるので、上の帯・下のボタンの分だけ内側に寄せる
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            @Suppress("DEPRECATION")
+            v.setPadding(dp(12) + insets.systemWindowInsetLeft, dp(8) + insets.systemWindowInsetTop,
+                dp(12) + insets.systemWindowInsetRight, dp(8) + insets.systemWindowInsetBottom)
+            insets
+        }
         return root
     }
 

@@ -75,6 +75,7 @@ Web 版データ蔵（repo `data-gura`）とは別のアプリです。データ
 
 ## ビルド
 
+- Android SDK を入れられない環境では `tools/build-apk-local.sh <キーストアのフォルダ> <出力先>` で、Ubuntu の aapt2・dx・zipalign・apksigner を使って同じ固定キーで署名した APK を作れます（v1.0.0 の APK はこの方法で作りました）。
 - GitHub に push すると Actions がテスト→署名付き APK を作り、Releases に `DataGuraDroid-v版.apk` を置きます。
 - 署名は固定キーストア `signing/dataguradroid.keystore`（リポジトリには入れない。`signing/README.md`）。
 - 版を上げる時は `app/build.gradle.kts` の `appVersionName` と `appVersionCode`（1ずつ増やす）、`version.json` を変えます。
