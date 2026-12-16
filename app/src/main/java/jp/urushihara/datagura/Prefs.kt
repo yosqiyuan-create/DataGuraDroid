@@ -5,7 +5,7 @@ import jp.urushihara.datagura.core.JsonIO
 import jp.urushihara.datagura.core.Settings
 import org.json.JSONObject
 
-/** 設定（手数料率・送料・目標利益率・在庫金額など）。JSON にして1つの値で持つ */
+/** 設定（手数料率・送料・目標利益率など）。JSON にして1つの値で持つ */
 object Prefs {
     private const val FILE = "datagura"
     private const val KEY = "settings"

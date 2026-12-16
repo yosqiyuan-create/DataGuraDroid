@@ -8,7 +8,7 @@ import java.time.Instant
  * データ蔵の全データの書き出し・読み込み（M4・M2 へ移す時もこの形をそのまま使う）。
  * {
  *   "app": "datagura", "format": 1, "appVersion": "1.0.0", "exportedAt": "…",
- *   "settings": { "feeRate": 0.1, "shipping": 1000, "targetRate": 0.3, "budget": 1000000, … },
+ *   "settings": { "feeRate": 0.1, "shipping": 1000, "targetRate": 0.3, … },
  *   "records": [ { "site", "word", "name", "price", "sold", "at"(ISO), "atMs", "itemId", "url", "cond", "mark", "source" } ]
  * }
  */
@@ -35,7 +35,7 @@ object JsonIO {
 
     fun settingsToJson(s: Settings): JSONObject = JSONObject()
         .put("feeRate", s.feeRate).put("shipping", s.shipping).put("targetRate", s.targetRate)
-        .put("budget", s.budget).put("highlightRate", s.highlightRate)
+        .put("highlightRate", s.highlightRate)
         .put("countGoneAsSold", s.countGoneAsSold).put("groupMode", s.groupMode.name)
 
     fun settingsFromJson(o: JSONObject?, base: Settings = Settings()): Settings {
@@ -44,7 +44,6 @@ object JsonIO {
             feeRate = o.optDouble("feeRate", base.feeRate),
             shipping = o.optInt("shipping", base.shipping),
             targetRate = o.optDouble("targetRate", base.targetRate),
-            budget = o.optLong("budget", base.budget),
             highlightRate = o.optDouble("highlightRate", base.highlightRate),
             countGoneAsSold = o.optBoolean("countGoneAsSold", base.countGoneAsSold),
             groupMode = runCatching { GroupMode.valueOf(o.optString("groupMode")) }.getOrDefault(base.groupMode),

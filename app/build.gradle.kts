@@ -6,8 +6,8 @@ plugins {
 }
 
 // バージョンはここだけで管理する（versionCode は毎回 1 ずつ増やす）
-val appVersionName = "1.0.0"
-val appVersionCode = 1
+val appVersionName = "1.0.1"
+val appVersionCode = 2
 
 // 署名：固定キーストア signing/dataguradroid.keystore（リポジトリには入れない）。
 // 合言葉は signing/keystore.properties（storePassword / keyPassword / keyAlias）か、環境変数 DATAGURA_KS_PASS で渡す。

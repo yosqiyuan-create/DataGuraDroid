@@ -36,7 +36,6 @@ data class Settings(
     val feeRate: Double = 0.10,
     val shipping: Int = 1000,
     val targetRate: Double = 0.30,
-    val budget: Long = 1_000_000L,
     val highlightRate: Double = 0.30,
     /** 販売中だった物が後の収集で見えなくなった時も「売れた（消えた日）」として日数に入れる */
     val countGoneAsSold: Boolean = true,

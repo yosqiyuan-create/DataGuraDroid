@@ -35,7 +35,7 @@ class CheckTest {
         val stats = Analyzer.analyze(loaded().records, Settings())
         assertEquals(1, stats.size)
         val g = stats.single()
-        println(Report.text(stats, Projection.project(stats, 1_000_000), Settings()))
+        println(Report.text(stats, Settings()))
         assertEquals("Gショック", g.label)
         // 売れた：最初からの売り切れ 20件 ＋ 販売中→売り切れ 6+4+2=12件
         assertEquals(32, g.soldCount)
@@ -53,26 +53,17 @@ class CheckTest {
         assertEquals(0.30 / g.avgDays!! * 30, g.monthlyRate!!, 1e-9)
     }
 
-    @Test fun check3_projection() {
-        val stats = Analyzer.analyze(loaded().records, Settings())
-        val p = Projection.project(stats, 1_000_000)
-        assertTrue(p.monthlyProfit > 0)
-        assertEquals(1, p.products)
-        assertTrue(p.allocated <= 1_000_000.0)
-        assertNotNull(p.avgDays)
-    }
-
     @Test fun check4_jsonRoundTrip() {
         val st = loaded()
         val s = Settings(feeRate = 0.1, shipping = 1000, targetRate = 0.3)
-        val before = Report.text(Analyzer.analyze(st.records, s), Projection.project(Analyzer.analyze(st.records, s), s.budget), s)
+        val before = Report.text(Analyzer.analyze(st.records, s), s)
         val json = JsonIO.export(st.records, s, "1.0.0")
         st.clear()
         assertEquals(0, st.size)
         val r = Importer.parse(json, "datagura.json")
         st.addAll(r.records)
         assertEquals(s, r.settings)
-        val after = Report.text(Analyzer.analyze(st.records, s), Projection.project(Analyzer.analyze(st.records, s), s.budget), s)
+        val after = Report.text(Analyzer.analyze(st.records, s), s)
         assertEquals(before, after)
         // もう一度取り込んでも増えない
         assertEquals(0, st.addAll(Importer.parse(json, "datagura.json").records).first)

@@ -36,8 +36,6 @@ import jp.urushihara.datagura.core.GroupStat
 import jp.urushihara.datagura.core.ImportFormatException
 import jp.urushihara.datagura.core.Importer
 import jp.urushihara.datagura.core.JsonIO
-import jp.urushihara.datagura.core.Projection
-import jp.urushihara.datagura.core.ProjectionResult
 import jp.urushihara.datagura.core.Record
 import jp.urushihara.datagura.core.Report
 import jp.urushihara.datagura.core.Settings
@@ -62,12 +60,9 @@ class MainActivity : Activity() {
     private val ui = Handler(Looper.getMainLooper())
     private val logLines = ArrayList<String>()
     private var stats: List<GroupStat> = emptyList()
-    private var projection: ProjectionResult? = null
     private var records: List<Record> = emptyList()
 
     private lateinit var countText: TextView
-    private lateinit var projText: TextView
-    private lateinit var budgetEdit: EditText
     private lateinit var modeBtn: Button
     private lateinit var table: TableLayout
     private lateinit var logText: TextView
@@ -140,20 +135,6 @@ class MainActivity : Activity() {
         btns.addView(button("設定") { settingsDialog() })
         root.addView(HorizontalScrollView(this).apply { addView(btns) })
 
-        // 在庫金額と月の利益見込み
-        val inv = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        inv.addView(text("在庫金額 ¥", 15f, true))
-        budgetEdit = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(settings.budget.toString())
-            minEms = 7
-            setSelectAllOnFocus(true)
-        }
-        inv.addView(budgetEdit)
-        inv.addView(button("見込みを出す") { applyBudget() })
-        root.addView(inv)
-        projText = text("", 15f, true, GREEN)
-        root.addView(projText)
         countText = text("", 12f, false, Color.DKGRAY)
         root.addView(countText)
 
@@ -230,16 +211,13 @@ class MainActivity : Activity() {
     }
 
     private fun renderSummary() {
-        val p = projection
-        projText.text = if (p == null) "" else Report.projectionText(p)
         val listings = stats.sumOf { it.listings }
         countText.text = "記録 ${records.size}件 ／ 出品 ${listings}件 ／ ${settings.groupMode.label} ${stats.size}件 ／ " +
             "手数料 ${Report.pct(settings.feeRate)} 送料 ${Report.yen(settings.shipping)} 目標利益率 ${Report.pct(settings.targetRate)}"
     }
 
     private fun resultText(): String {
-        val p = projection ?: return ""
-        return "データ蔵 v${BuildConfig.VERSION_NAME}\n" + Report.text(stats, p, settings)
+        return "データ蔵 v${BuildConfig.VERSION_NAME}\n" + Report.text(stats, settings)
     }
 
     // ---------------- ログ ----------------
@@ -276,12 +254,11 @@ class MainActivity : Activity() {
             try {
                 val rs = db.all()
                 val st = Analyzer.analyze(rs, s)
-                val pj = Projection.project(st, s.budget)
                 ui.post {
-                    records = rs; stats = st; projection = pj
+                    records = rs; stats = st
                     renderTable(); renderSummary()
                     if (done) {
-                        log("解析 記録${rs.size}件 → ${s.groupMode.label}${st.size}件。${Report.projectionText(pj)}")
+                        log("解析 記録${rs.size}件 → ${s.groupMode.label}${st.size}件")
                         log("終了")
                     }
                 }
@@ -290,15 +267,6 @@ class MainActivity : Activity() {
                 if (done) log("終了")
             }
         }
-    }
-
-    private fun applyBudget() {
-        val v = budgetEdit.text.toString().filter { it.isDigit() }.toLongOrNull()
-        if (v == null) { log("エラー: 在庫金額が数字ではありません「${budgetEdit.text}」"); log("終了"); return }
-        settings = settings.copy(budget = v)
-        Prefs.save(this, settings)
-        log("在庫金額 ${Report.yen(v)} で計算")
-        recompute(done = true)
     }
 
     private fun toggleMode() {
@@ -347,8 +315,8 @@ class MainActivity : Activity() {
                     if (words.isNotEmpty()) log("  検索ワード別: " + words.entries.joinToString("、") { "${it.key} ${it.value}件" })
                     if (r.errors.isNotEmpty()) log("読めなかった行（全文）:\n" + r.errors.joinToString("\n"))
                     r.settings?.let { s ->
-                        ui.post { settings = s; Prefs.save(this, s); budgetEdit.setText(s.budget.toString()); updateModeButton() }
-                        log("  設定も読み込みました: 手数料 ${Report.pct(s.feeRate)} 送料 ${Report.yen(s.shipping)} 目標利益率 ${Report.pct(s.targetRate)} 在庫 ${Report.yen(s.budget)}")
+                        ui.post { settings = s; Prefs.save(this, s); updateModeButton() }
+                        log("  設定も読み込みました: 手数料 ${Report.pct(s.feeRate)} 送料 ${Report.yen(s.shipping)} 目標利益率 ${Report.pct(s.targetRate)}")
                     }
                 } catch (e: Throwable) {
                     logError("「$name」の取り込み", e)
@@ -511,7 +479,6 @@ class MainActivity : Activity() {
         val fee = field("手数料率（%）", num(settings.feeRate * 100), true)
         val ship = field("送料（円）", settings.shipping.toString(), false)
         val target = field("目標利益率（%）", num(settings.targetRate * 100), true)
-        val budget = field("在庫金額（円）", settings.budget.toString(), false)
         val hi = field("目立たせる月の回転利益率（%以上）", num(settings.highlightRate * 100), true)
         val gone = CheckBox(this).apply {
             text = "販売中だった物が次の日以降の収集で見えなくなった時も、その日を「売れた日」として日数に入れる"
@@ -528,13 +495,11 @@ class MainActivity : Activity() {
                         feeRate = fee.text.toString().toDouble() / 100,
                         shipping = ship.text.toString().toInt(),
                         targetRate = target.text.toString().toDouble() / 100,
-                        budget = budget.text.toString().toLong(),
                         highlightRate = hi.text.toString().toDouble() / 100,
                         countGoneAsSold = gone.isChecked,
                     )
                     Prefs.save(this, settings)
-                    budgetEdit.setText(settings.budget.toString())
-                    log("設定を保存: 手数料 ${Report.pct(settings.feeRate)} 送料 ${Report.yen(settings.shipping)} 目標利益率 ${Report.pct(settings.targetRate)} 在庫 ${Report.yen(settings.budget)} 見えなくなった物を数える ${if (settings.countGoneAsSold) "はい" else "いいえ"}")
+                    log("設定を保存: 手数料 ${Report.pct(settings.feeRate)} 送料 ${Report.yen(settings.shipping)} 目標利益率 ${Report.pct(settings.targetRate)} 見えなくなった物を数える ${if (settings.countGoneAsSold) "はい" else "いいえ"}")
                     recompute(done = true)
                 } catch (e: Throwable) {
                     logError("設定の保存（数字を確かめてください）", e)
@@ -553,7 +518,6 @@ class MainActivity : Activity() {
         ・売れるまでの日数：販売中で最初に見えた日時から、売り切れで見えた日時（または見えなくなった収集の日時）までの平均。1日未満は1日として数える。まだ売れていない物は日数に入れず、件数だけ出す。
         ・仕入れ上限 ＝（売れた値段の平均 ×（1 − 手数料率）− 送料）÷（1 ＋ 目標利益率）
         ・月の回転利益率 ＝ 利益率（対仕入れ値。仕入れ上限で仕入れた時＝目標利益率）÷ 売れるまでの日数 × 30。順位はこの率の高い順。
-        ・在庫の見込み：率の高い順に、各商品に置ける在庫（月に売れる数 × 売れるまでの日数 ÷ 30 × 仕入れ上限）まで在庫金額を割り当て、割り当てた金額 × 月の回転利益率 を足したもの。月に売れる数は、収集の間に売れた件数 ÷ 収集した日数 × 30。
         ・同じ商品（商品IDがあればサイト＋ID、無ければサイト＋検索ワード＋商品名＋値段）の同じ日時（分）の記録は重複として増やさない。日が違う記録は残す。
         """.trimIndent()
 }
