@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+# 署名キーと合言葉はリポジトリに入れない（signing/README.md を参照）
+signing/*.keystore
+signing/*.jks
+signing/keystore.properties
+# 既存データは入れない
+data.json
+*.datagura.json
